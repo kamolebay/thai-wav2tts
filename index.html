@@ -1,0 +1,129 @@
+<!doctype html>
+
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Wav text to speech</title>
+   <script src='js/thaicut_w2s3.js'> </script>
+   <script src='js/crunker2.js'> </script>
+   <script src='js/wav1.js'> </script>
+   <script src="js/toastr.min.js"></script>
+	<link rel="stylesheet" href="./css/toastr.min.css">
+
+</head>
+
+<body>
+<div id="snackbar"></div>
+<div align="center">
+	  <h3>Place Text need to speak</h3>
+     <textarea id="text-input" rows="10" cols="120"></textarea><br>
+	<button onclick="convertNow();">Convert</button>
+</div>
+<div align="center">
+	<textarea id="text-output" rows="10" cols="120"></textarea><br>
+	<button onclick="speakNow();">speak</button>
+	<button onclick="cleanNow();">Clean Monitor</button><br>
+	<label for="filterType">Filter</label>
+	<select id ="filterType">
+	<option value="lowpass" selected>lowpass</option>
+	<option value="highpass">highpass</option>
+	<option value="bandpass">bandpass</option>
+	<option value="lowshelf">lowshelf</option>
+	<option value="highshelf">highshelf</option>
+	<option value="peaking">peaking</option>
+	<option value="notch">notch</option>
+	<option value="allpass">allpass</option>
+</select><br>
+	<label for="Voice">Voice</label>
+	<select id="Voice">
+	<option value="male" selected>Male</option>
+	<option value="female">Female</option>
+</select><br>
+	<label for="Speed">Speed</label>
+	<input name="Speed" id="Speed" type="range" min="0.5" max="1.5" value="1" step="0.1" /><span id ="SpeedValue"> 1.0 </span>
+</div>
+<div align="center">
+	<textarea id="text-monitor" rows="10" cols="120"></textarea><br>
+</div>
+
+</body>
+<script>
+
+//gobal variable
+var kspeed = 1;
+
+//var filterSet = [ 'lowpass','highpass', 'bandpass', 'lowshelf', 'highshelf', 'peaking', 'notch' ,'allpass'];
+var kfilter = 'lowpass';
+
+var partsReady = {dict: false, sound: false};
+window.onThaiTTSPartReady = function(part) {
+	partsReady[part] = true;
+	if (partsReady.dict && partsReady.sound) showToast("พร้อมใช้งาน");
+};
+window.onThaiTTSPartError = function(part, what) {
+	showToast("โหลด " + what + " ไม่สำเร็จ — เปิดผ่านเว็บ (เช่น GitHub Pages) ไม่ใช่ดับเบิลคลิกไฟล์");
+};
+
+loadSound("soundwav1.wav");
+
+function loadSound(url) {
+  var request = new XMLHttpRequest();
+  request.open('GET', url, true);
+  request.responseType = 'arraybuffer';
+  request.onload = function() {
+    try {
+      ThaiTTS.loadBank(request.response);
+      window.onThaiTTSPartReady('sound');
+    } catch (e) { onError(e); window.onThaiTTSPartError('sound', url); }
+  };
+  request.onerror = function() { window.onThaiTTSPartError('sound', url); };
+  request.send();
+}
+
+var filterTypeControl = document.getElementById('filterType');
+filterTypeControl.addEventListener("change", function() {
+	kfilter = this.options[this.selectedIndex].text;
+});
+
+var VoiceControl = document.getElementById('Voice');
+VoiceControl.addEventListener("change", function() {
+	ThaiTTS.setVoice(this.value);
+});
+
+var SpeedControl = document.getElementById('Speed');
+	SpeedControl.addEventListener('input', function() {
+    kspeed = Number(this.value);
+	ThaiTTS.setSpeed(kspeed);
+	document.getElementById('SpeedValue').innerHTML = kspeed.toFixed(1);
+}, false);
+
+function convertNow(){
+	var ucut  = numreplace_rule(document.getElementById("text-input").value);
+	document.getElementById("text-output").value = thaicut(ucut).join(" ");
+	if (ThaiTTS.lastUnknown.length) showToast("ไม่รู้จักคำ: " + ThaiTTS.lastUnknown.join(", "));
+}
+function cleanNow(){
+	document.getElementById("text-monitor").value = "";
+}
+
+
+// log if an error occurs
+function onError(e) {
+	console.log(e);
+}
+
+// คำอ่าน: พยางค์คั่นด้วย | คำคั่นด้วยช่องว่าง และ _ = หยุดวลี, __ = จบประโยค, ~ = หยุดสั้น
+function speakNow(){
+	if (!ThaiTTS.isReady()) { showToast("กำลังโหลดดิกชันนารีและเสียง…"); return; }
+	if (!document.getElementById("text-output").value.trim()) convertNow();
+	var phon = document.getElementById("text-output").value.trim();
+	if (!phon) return;
+	ThaiTTS.stop();
+	document.getElementById("text-monitor").value += phon + "|";
+	ThaiTTS.speakPhonetic(phon).catch(onError);
+}
+
+</script>
+</html>
