@@ -3,6 +3,7 @@ Thai Wav to Text to Speech
 
 try: https://kamolebay.github.io/thai-wav2tts/
 
+The https://kamol.maithai.github.io/thai-wav2tts/ is deprecated.
 To do: improve sound wav file
 
 ## วิธีใช้
